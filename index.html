@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora Retribución Flexible</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f4f0; --card: #ffffff; --card2: #f0efe9; --border: #e0ddd4;
+      --accent: #1a6b3c; --accent-light: #eaf5ef; --text: #1a1a18; --muted: #7a7a72;
+      --danger: #c0392b; --danger-light: #fdf1f0; --orange: #c85a1a;
+      --radius: 14px; --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 14px rgba(0,0,0,0.05);
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; }
+    .app { min-height: 100vh; padding: 40px 20px 80px; max-width: 860px; margin: 0 auto; }
+
+    header { text-align: center; margin-bottom: 44px; }
+    .badge { display: inline-block; background: var(--accent-light); color: var(--accent); border: 1px solid rgba(26,107,60,0.2); border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; padding: 4px 14px; margin-bottom: 16px; }
+    h1 { font-family: 'Lora', serif; font-size: clamp(26px, 5vw, 40px); font-weight: 700; line-height: 1.15; margin-bottom: 10px; }
+    h1 em { font-style: italic; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 15px; font-weight: 300; }
+
+    .section { margin-bottom: 20px; }
+    .section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; padding-left: 2px; }
+
+    .salary-card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 24px 28px; box-shadow: var(--shadow); }
+    .salary-label-sm { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+    .salary-big { font-family: 'Lora', serif; font-size: 40px; font-weight: 700; color: var(--text); margin: 4px 0; }
+    .salary-mensual-chip { background: var(--card2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 13px; color: var(--muted); margin-bottom: 16px; display: inline-block; }
+    .salary-mensual-chip span { color: var(--text); font-weight: 600; }
+
+    .datos-row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: start; margin-top: 4px; }
+    @media (max-width: 540px) { .datos-row { grid-template-columns: 1fr; } }
+
+    .irpf-inline { background: var(--card2); border: 1.5px solid var(--border); border-radius: 10px; padding: 14px 18px; display: flex; flex-direction: column; min-width: 160px; }
+    .irpf-inline-label { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .badge-auto { background: var(--accent-light); color: var(--accent); border-radius: 4px; font-size: 9px; padding: 2px 6px; font-weight: 700; }
+    .irpf-input-row { display: flex; align-items: baseline; gap: 3px; }
+    .irpf-number-input { font-family: 'Lora', serif; font-size: 28px; font-weight: 700; color: var(--orange); border: none; outline: none; background: transparent; width: 70px; }
+    .irpf-number-input::placeholder { color: var(--border); }
+    .irpf-pct { font-family: 'Lora', serif; font-size: 22px; font-weight: 700; color: var(--orange); display: none; }
+    .irpf-hint-sm { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+    .slider-wrap { }
+    .slider-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .slider-label { font-size: 12px; color: var(--muted); }
+    .slider-value { font-size: 14px; font-weight: 600; color: var(--accent); }
+    input[type=range] { width: 100%; -webkit-appearance: none; height: 4px; border-radius: 2px; background: var(--border); outline: none; cursor: pointer; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid white; box-shadow: 0 1px 4px rgba(26,107,60,0.3); }
+    .slider-range { display: flex; justify-content: space-between; font-size: 10px; color: #ccc; margin-top: 3px; }
+    .slider-note { font-size: 11px; color: var(--accent); margin-top: 6px; font-weight: 500; display: none; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 580px) { .grid { grid-template-columns: 1fr; } }
+
+    .concepto-card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); transition: border-color 0.2s, box-shadow 0.2s; }
+    .concepto-card.active { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,107,60,0.08), var(--shadow); }
+    .concepto-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+    .concepto-icon { font-size: 20px; margin-top: 1px; }
+    .concepto-nombre { font-size: 14px; font-weight: 600; }
+    .concepto-nota { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .concepto-limit { margin-left: auto; font-size: 10px; font-weight: 600; color: var(--accent); background: var(--accent-light); border-radius: 4px; padding: 3px 8px; white-space: nowrap; }
+    .bene-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .bene-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .bene-btn { padding: 5px 11px; border-radius: 6px; border: 1.5px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; font-weight: 500; }
+    .bene-btn.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+    .bene-result { font-size: 12px; color: var(--accent); font-weight: 600; margin-top: 10px; display: none; }
+    .full-width { grid-column: 1 / -1; }
+
+    .results { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); margin-top: 20px; }
+    .results-title { font-family: 'Lora', serif; font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+    .results-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+    .ahorro-hero { background: linear-gradient(135deg, #eaf5ef, #f5fbf7); border: 1.5px solid rgba(26,107,60,0.2); border-radius: 12px; padding: 24px; text-align: center; margin-bottom: 28px; }
+    .ahorro-hero-label { font-size: 11px; font-weight: 600; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+    .ahorro-hero-num { font-family: 'Lora', serif; font-size: 56px; font-weight: 700; color: var(--accent); line-height: 1; }
+    .ahorro-hero-unit { font-size: 26px; font-weight: 400; }
+    .ahorro-hero-sub { font-size: 14px; color: var(--muted); margin-top: 8px; }
+    .ahorro-hero-sub strong { color: var(--accent); }
+
+    .nomina-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 12px; }
+    .nomina-table { width: 100%; border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+    .nomina-head { display: grid; grid-template-columns: 1fr 160px 160px; background: var(--card2); border-bottom: 1.5px solid var(--border); }
+    .nomina-head-cell { padding: 10px 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .nomina-head-cell.col-con { background: var(--accent); color: rgba(255,255,255,0.85); text-align: right; }
+    .nomina-head-cell:not(.col-con):last-of-type { text-align: right; }
+    .nomina-row { display: grid; grid-template-columns: 1fr 160px 160px; border-bottom: 1px solid var(--border); }
+    .nomina-row:last-child { border-bottom: none; }
+    .nomina-row.separator { border-top: 2px solid var(--border); }
+    .nomina-row.total-row .nomina-cell { padding-top: 14px; padding-bottom: 14px; font-weight: 700; }
+    .nomina-row.highlight-row .nomina-cell.col-sin { background: #f5f4f0; }
+    .nomina-row.highlight-row .nomina-cell.col-con { background: #e5f5ec; }
+    .nomina-cell { padding: 11px 16px; font-size: 13px; }
+    .nomina-cell.col-sin { background: #fafaf8; text-align: right; font-variant-numeric: tabular-nums; }
+    .nomina-cell.col-con { background: #f2fbf6; text-align: right; font-variant-numeric: tabular-nums; }
+    .val-neg { color: var(--danger); }
+    .val-pos { color: var(--accent); font-weight: 600; }
+    .val-flex { color: var(--orange); font-weight: 600; }
+    .val-total { font-size: 15px; font-weight: 700; }
+    .val-total-con { font-size: 15px; font-weight: 700; color: var(--accent); }
+    .diff-chip { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 2px 5px; }
+    .diff-chip.good { background: var(--accent-light); color: var(--accent); }
+    .nomina-cell-sub { font-size: 11px; color: var(--muted); }
+    .nomina-cell-sub-orange { font-size: 11px; color: var(--muted); }
+    .nomina-cell-sub-orange span { color: var(--orange); font-weight: 600; }
+    .row-flex { display: none; }
+    .beneficio-note { background: #f0faf5; border: 1px solid rgba(26,107,60,0.2); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #1a6b3c; margin-bottom: 12px; line-height: 1.6; display: none; }
+
+    .neto-disclaimer { background: #fffbee; border: 1px solid #e8d88a; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #7a6010; margin-bottom: 24px; display: flex; gap: 8px; line-height: 1.6; }
+
+    .limite-wrap { margin-bottom: 16px; }
+    .limite-bar-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+    .limite-bar-track { background: var(--border); height: 7px; border-radius: 4px; overflow: hidden; }
+    .limite-bar-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.4s ease; }
+    .limite-bar-fill.danger { background: var(--danger); }
+    .warning { background: var(--danger-light); border: 1px solid rgba(192,57,43,0.2); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--danger); margin-top: 10px; margin-bottom: 16px; display: none; gap: 8px; }
+
+    .divider { border: none; border-top: 1.5px solid var(--border); margin: 28px 0; }
+
+    .anual-title { font-family: 'Lora', serif; font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+    .ahorro-anual-hero { background: linear-gradient(135deg, #eaf5ef, #f0fbf5); border: 1.5px solid rgba(26,107,60,0.25); border-radius: 12px; padding: 20px 24px; text-align: center; margin-bottom: 16px; }
+    .ahorro-anual-label { font-size: 11px; font-weight: 600; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+    .ahorro-anual-num { font-family: 'Lora', serif; font-size: 44px; font-weight: 700; color: var(--accent); line-height: 1; }
+    .ahorro-anual-sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+    .anual-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+    @media (max-width: 520px) { .anual-compare { grid-template-columns: 1fr; } }
+    .anual-bloque { background: var(--card2); border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .anual-bloque-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--card); }
+    .anual-bloque-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--border); }
+    .anual-bloque-row.highlight { background: var(--accent-light); }
+    .anual-bloque-label { font-size: 12px; color: var(--muted); }
+    .anual-bloque-val { font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    .anual-bloque-val.neg { color: var(--danger); }
+    .anual-bloque-val.pos { color: var(--accent); }
+    .anual-bloque-diff { padding: 9px 16px; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-light); }
+
+    .detalle-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; display: none; }
+    .detalle { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: none; }
+    .detalle-header-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--card2); font-weight: 600; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+    .detalle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .detalle-row:last-child { border-bottom: none; font-weight: 700; background: var(--accent-light); }
+    .detalle-concepto { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+    .detalle-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; min-width: 160px; text-align: right; }
+    .detalle-val-mes { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .detalle-val-anual { color: var(--accent); font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+    .nota-legal { margin-top: 24px; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.7; }
+
+    @media (max-width: 600px) {
+      .nomina-head, .nomina-row { grid-template-columns: 1fr 110px 110px; }
+      .nomina-cell, .nomina-head-cell { padding: 9px 10px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="badge">España · Ley 35/2006 IRPF</div>
+    <h1>Calculadora de<br /><em>Retribución Flexible</em></h1>
+    <p class="subtitle">Introduce tus importes mensuales y calcula tu ahorro</p>
+  </header>
+
+  <!-- SALARIO -->
+  <div class="section">
+    <div class="section-label">Datos de tu nómina</div>
+    <div class="salary-card">
+      <div class="salary-label-sm">Salario bruto anual</div>
+      <div class="salary-big" id="salario-display">35.000 €</div>
+      <div class="salary-mensual-chip">= <span id="salario-mensual-display">2.917 €/mes</span> brutos</div>
+      <div class="datos-row">
+        <div class="slider-wrap">
+          <div class="slider-header">
+            <span class="slider-label">Ajusta el salario bruto anual</span>
+            <span class="slider-value" id="slider-sal-val">35.000 €</span>
+          </div>
+          <input type="range" id="slider-salario" min="15000" max="120000" step="500" value="35000" />
+          <div class="slider-range"><span>15.000 €</span><span>120.000 €</span></div>
+        </div>
+        <div class="irpf-inline">
+          <div class="irpf-inline-label">
+            <span>IRPF</span>
+            <span class="badge-auto" id="irpf-badge">Auto</span>
+          </div>
+          <div class="irpf-input-row">
+            <input class="irpf-number-input" type="number" id="irpf-input" min="1" max="47" step="0.5" placeholder="—" />
+            <span class="irpf-pct" id="irpf-pct-sym">%</span>
+          </div>
+          <div class="irpf-hint-sm" id="irpf-hint">Cálculo automático por tramos o introduce tu % de nómina.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPTOS -->
+  <div class="section">
+    <div class="section-label">Conceptos — importes mensuales</div>
+    <div class="grid">
+      <!-- Comida -->
+      <div class="concepto-card" id="card-comida">
+        <div class="concepto-header">
+          <span class="concepto-icon">🍽️</span>
+          <div><div class="concepto-nombre">Tarjeta Comida</div><div class="concepto-nota">Máx. 220€/mes (11€ × 20 días)</div></div>
+          <span class="concepto-limit">Exento IRPF</span>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-header"><span class="slider-label">Mensual</span><span class="slider-value" id="val-comida">0 €</span></div>
+          <input type="range" id="slider-comida" min="0" max="220" step="10" value="0" />
+          <div class="slider-range"><span>0 €</span><span>220 €</span></div>
+          <div class="slider-note" id="note-comida"></div>
+        </div>
+      </div>
+      <!-- Transporte -->
+      <div class="concepto-card" id="card-transporte">
+        <div class="concepto-header">
+          <span class="concepto-icon">🚇</span>
+          <div><div class="concepto-nombre">Transporte</div><div class="concepto-nota">Máx. 125€/mes (1.500€/año)</div></div>
+          <span class="concepto-limit">Exento IRPF</span>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-header"><span class="slider-label">Mensual</span><span class="slider-value" id="val-transporte">0 €</span></div>
+          <input type="range" id="slider-transporte" min="0" max="125" step="5" value="0" />
+          <div class="slider-range"><span>0 €</span><span>125 €</span></div>
+          <div class="slider-note" id="note-transporte"></div>
+        </div>
+      </div>
+      <!-- Seguro -->
+      <div class="concepto-card" id="card-seguro">
+        <div class="concepto-header">
+          <span class="concepto-icon">🏥</span>
+          <div><div class="concepto-nombre">Seguro Médico</div><div class="concepto-nota">500€/año por beneficiario</div></div>
+          <span class="concepto-limit">Exento IRPF</span>
+        </div>
+        <div class="bene-label">Personas cubiertas (tú + familia)</div>
+        <div class="bene-btns">
+          <button class="bene-btn active" onclick="setBenef(0)">Ninguno</button>
+          <button class="bene-btn" onclick="setBenef(1)">Solo yo</button>
+          <button class="bene-btn" onclick="setBenef(2)">2 pers.</button>
+          <button class="bene-btn" onclick="setBenef(3)">3 pers.</button>
+          <button class="bene-btn" onclick="setBenef(4)">4 pers.</button>
+        </div>
+        <div class="bene-result" id="bene-result"></div>
+      </div>
+      <!-- Guardería -->
+      <div class="concepto-card" id="card-guarderia">
+        <div class="concepto-header">
+          <span class="concepto-icon">👶</span>
+          <div><div class="concepto-nombre">Guardería</div><div class="concepto-nota">Sin límite anual propio</div></div>
+          <span class="concepto-limit">100% exento</span>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-header"><span class="slider-label">Mensual</span><span class="slider-value" id="val-guarderia">0 €</span></div>
+          <input type="range" id="slider-guarderia" min="0" max="600" step="25" value="0" />
+          <div class="slider-range"><span>0 €</span><span>600 €</span></div>
+          <div class="slider-note" id="note-guarderia"></div>
+        </div>
+      </div>
+      <!-- Formación -->
+      <div class="concepto-card full-width" id="card-formacion">
+        <div class="concepto-header">
+          <span class="concepto-icon">📚</span>
+          <div><div class="concepto-nombre">Formación</div><div class="concepto-nota">100% exento si está vinculada al puesto de trabajo</div></div>
+          <span class="concepto-limit">100% exento</span>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-header"><span class="slider-label">Mensual</span><span class="slider-value" id="val-formacion">0 €</span></div>
+          <input type="range" id="slider-formacion" min="0" max="417" step="10" value="0" />
+          <div class="slider-range"><span>0 €</span><span>417 €</span></div>
+          <div class="slider-note" id="note-formacion"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTADOS -->
+  <div class="results">
+    <div class="results-title">📊 Tu ahorro mensual</div>
+    <div class="results-subtitle">Basado en los importes que has introducido</div>
+
+    <div class="ahorro-hero">
+      <div class="ahorro-hero-label">Ahorro en IRPF este mes</div>
+      <div class="ahorro-hero-num"><span id="ahorro-mes-num">0</span> <span class="ahorro-hero-unit">€/mes</span></div>
+      <div class="ahorro-hero-sub">Con un plan de <strong id="flex-mes-hero">0 €/mes</strong> en retribución flexible</div>
+    </div>
+
+    <!-- TABLA NÓMINA -->
+    <div class="nomina-title">Ejemplo nómina mensual</div>
+    <div class="nomina-table">
+      <div class="nomina-head">
+        <div class="nomina-head-cell">Concepto</div>
+        <div class="nomina-head-cell" style="text-align:right">Sin plan</div>
+        <div class="nomina-head-cell col-con">Con plan ✓</div>
+      </div>
+      <!-- Salario bruto -->
+      <div class="nomina-row">
+        <div class="nomina-cell"><div>Salario bruto</div><div class="nomina-cell-sub">Mensual</div></div>
+        <div class="nomina-cell col-sin" id="t-bruto-sin">2.917 €</div>
+        <div class="nomina-cell col-con" id="t-bruto-con">2.917 €</div>
+      </div>
+      <!-- RF fila (oculta si no hay) -->
+      <div class="nomina-row row-flex" id="row-flex">
+        <div class="nomina-cell"><div>Retribución flexible</div><div class="nomina-cell-sub">Se descuenta del bruto (exento IRPF)</div></div>
+        <div class="nomina-cell col-sin" style="color:var(--muted)">—</div>
+        <div class="nomina-cell col-con val-flex" id="t-flex-con">—</div>
+      </div>
+      <!-- Base imponible -->
+      <div class="nomina-row separator">
+        <div class="nomina-cell"><div style="font-weight:600">Base imponible IRPF</div><div class="nomina-cell-sub">Sobre la que se aplica el %</div></div>
+        <div class="nomina-cell col-sin" style="font-weight:600" id="t-base-sin">2.917 €</div>
+        <div class="nomina-cell col-con val-pos" style="font-weight:600" id="t-base-con">2.917 €</div>
+      </div>
+      <!-- IRPF mensual -->
+      <div class="nomina-row">
+        <div class="nomina-cell"><div>IRPF retenido</div><div class="nomina-cell-sub">Mensual</div></div>
+        <div class="nomina-cell col-sin val-neg" id="t-irpf-sin">0,00 €</div>
+        <div class="nomina-cell col-con" id="t-irpf-con">0,00 €</div>
+      </div>
+      <!-- Neto -->
+      <div class="nomina-row highlight-row separator total-row">
+        <div class="nomina-cell"><div>Salario en mano *</div><div class="nomina-cell-sub">Mensual (sin SS)</div></div>
+        <div class="nomina-cell col-sin" id="t-neto-sin"><span class="val-total">0,00 €</span></div>
+        <div class="nomina-cell col-con" id="t-neto-con">
+          <div class="nomina-cell-sub-orange" id="neto-desglose" style="margin-bottom:3px;display:none"><span id="neto-dinero">0</span> € dinero<span id="neto-rf-span" style="color:var(--orange);font-weight:600"></span></div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="val-total-con" id="neto-total-con">0,00 €</span>
+            <span class="diff-chip good" id="neto-ahorro-chip" style="display:none"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nota beneficio -->
+    <div class="beneficio-note" id="beneficio-note">
+      💡 <strong>¿Dónde está el beneficio?</strong> Con el plan, tu base imponible baja de <strong id="ben-base-sin">0 €</strong> a <strong id="ben-base-con">0 €</strong>. Eso hace que Hacienda retenga <strong id="ben-ahorro">0 €</strong> menos al mes — ese es tu ahorro real. El salario bruto no cambia.
+    </div>
+
+    <div class="neto-disclaimer">
+      <span>⚠️</span>
+      <span><strong>* Neto aproximado — solo descuenta el IRPF.</strong> No incluye cotizaciones SS del trabajador (contingencias ~4,7%, desempleo ~1,55%, FP ~0,10%), que también se descuentan en nómina.</span>
+    </div>
+
+    <!-- Límite 30% -->
+    <div class="limite-wrap">
+      <div class="limite-bar-header">
+        <span style="color:var(--muted);font-size:12px">Límite global: 30% del salario bruto</span>
+        <span style="font-size:12px;font-weight:600" id="limite-label">0 €/mes · 0 €/año de 0 € máx.</span>
+      </div>
+      <div class="limite-bar-track"><div class="limite-bar-fill" id="limite-bar" style="width:0%"></div></div>
+      <div class="warning" id="warning-limite">⚠️ <span id="warning-text"></span></div>
+    </div>
+
+    <!-- RESUMEN ANUAL -->
+    <hr class="divider" />
+    <div class="anual-title">📅 Resumen anual</div>
+
+    <div class="ahorro-anual-hero">
+      <div class="ahorro-anual-label">Ahorro total en IRPF al año</div>
+      <div class="ahorro-anual-num" id="ahorro-anual-num">0 €</div>
+      <div class="ahorro-anual-sub" id="ahorro-anual-sub">= 0,00 €/mes × 12 meses</div>
+    </div>
+
+    <div class="anual-compare">
+      <div class="anual-bloque">
+        <div class="anual-bloque-title">IRPF retenido al año</div>
+        <div class="anual-bloque-row">
+          <span class="anual-bloque-label">Sin retribución flexible</span>
+          <span class="anual-bloque-val neg" id="irpf-sin-anual">0 €</span>
+        </div>
+        <div class="anual-bloque-row highlight">
+          <span class="anual-bloque-label">Con retribución flexible</span>
+          <span class="anual-bloque-val pos" id="irpf-con-anual">0 €</span>
+        </div>
+        <div class="anual-bloque-diff" id="irpf-diff-text">↓ pagas 0 € menos a Hacienda</div>
+      </div>
+      <div class="anual-bloque">
+        <div class="anual-bloque-title">Salario neto al año *</div>
+        <div class="anual-bloque-row">
+          <span class="anual-bloque-label">Sin retribución flexible</span>
+          <span class="anual-bloque-val" id="neto-sin-anual">0 €</span>
+        </div>
+        <div class="anual-bloque-row highlight">
+          <span class="anual-bloque-label">Con retribución flexible</span>
+          <span class="anual-bloque-val pos" id="neto-con-anual">0 €</span>
+        </div>
+        <div class="anual-bloque-diff" id="neto-diff-text">↑ 0 € más de poder adquisitivo</div>
+      </div>
+    </div>
+
+    <!-- Desglose conceptos -->
+    <div class="detalle-label" id="detalle-label">Desglose por concepto</div>
+    <div class="detalle" id="detalle">
+      <div class="detalle-header-row">
+        <span>Concepto</span>
+        <div class="detalle-cols"><span>Mensual</span><span>Anual</span></div>
+      </div>
+      <div class="detalle-row" id="det-comida" style="display:none">
+        <div class="detalle-concepto">🍽️ Tarjeta Comida</div>
+        <div class="detalle-cols"><span class="detalle-val-mes" id="det-comida-mes"></span><span class="detalle-val-anual" id="det-comida-anual"></span></div>
+      </div>
+      <div class="detalle-row" id="det-transporte" style="display:none">
+        <div class="detalle-concepto">🚇 Transporte</div>
+        <div class="detalle-cols"><span class="detalle-val-mes" id="det-trans-mes"></span><span class="detalle-val-anual" id="det-trans-anual"></span></div>
+      </div>
+      <div class="detalle-row" id="det-seguro" style="display:none">
+        <div class="detalle-concepto" id="det-seg-label">🏥 Seguro Médico</div>
+        <div class="detalle-cols"><span class="detalle-val-mes" id="det-seg-mes"></span><span class="detalle-val-anual" id="det-seg-anual"></span></div>
+      </div>
+      <div class="detalle-row" id="det-guarderia" style="display:none">
+        <div class="detalle-concepto">👶 Guardería</div>
+        <div class="detalle-cols"><span class="detalle-val-mes" id="det-guar-mes"></span><span class="detalle-val-anual" id="det-guar-anual"></span></div>
+      </div>
+      <div class="detalle-row" id="det-formacion" style="display:none">
+        <div class="detalle-concepto">📚 Formación</div>
+        <div class="detalle-cols"><span class="detalle-val-mes" id="det-form-mes"></span><span class="detalle-val-anual" id="det-form-anual"></span></div>
+      </div>
+      <div class="detalle-row">
+        <span style="font-weight:700">Total</span>
+        <div class="detalle-cols">
+          <span class="detalle-val-mes" id="det-total-mes" style="color:var(--accent);font-weight:700"></span>
+          <span class="detalle-val-anual" id="det-total-anual" style="font-size:14px"></span>
+        </div>
+      </div>
+    </div>
+
+    <p class="nota-legal">
+      Cálculo orientativo basado en Ley 35/2006 del IRPF y RD 439/2007.<br />
+      No incluye deducciones autonómicas ni mínimo personal/familiar.<br />
+      Consulta con tu gestor o asesor fiscal para un cálculo personalizado.
+    </p>
+  </div>
+</div>
+
+<script>
+  const TRAMOS = [
+    { hasta: 12450, tipo: 0.19 }, { hasta: 20200, tipo: 0.24 },
+    { hasta: 35200, tipo: 0.30 }, { hasta: 60000, tipo: 0.37 },
+    { hasta: 300000, tipo: 0.45 }, { hasta: Infinity, tipo: 0.47 },
+  ];
+
+  function calcIRPF(base) {
+    if (base <= 0) return 0;
+    let imp = 0, ant = 0;
+    for (const t of TRAMOS) {
+      if (base <= ant) break;
+      imp += (Math.min(base, t.hasta) - ant) * t.tipo;
+      ant = t.hasta;
+    }
+    return imp;
+  }
+
+  function fmt(n, dec = 0) {
+    return n.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+
+  // Estado
+  let salarioBrutoAnual = 35000;
+  let irpfManual = '';
+  let comida = 0, transporte = 0, beneficiarios = 0, guarderia = 0, formacion = 0;
+
+  function setBenef(n) {
+    beneficiarios = n;
+    document.querySelectorAll('.bene-btn').forEach((btn, i) => {
+      btn.classList.toggle('active', i === n);
+    });
+    recalc();
+  }
+
+  function recalc() {
+    const salMes = salarioBrutoAnual / 12;
+    const segAnual = beneficiarios * 500;
+    const segMes = segAnual / 12;
+
+    const comidaEf = Math.min(comida, 220);
+    const transEf = Math.min(transporte, 125);
+    const segEf = segMes;
+    const guarEf = guarderia;
+    const formEf = formacion;
+
+    const totalFlexMes = comidaEf + transEf + segEf + guarEf + formEf;
+    const limMes = salarioBrutoAnual * 0.30 / 12;
+    const limAnual = salarioBrutoAnual * 0.30;
+    const flexEfMes = Math.min(totalFlexMes, limMes);
+    const flexEfAnual = flexEfMes * 12;
+    const superaLimite = (totalFlexMes * 12) > limAnual;
+
+    const irpfPct = irpfManual === '' ? null : (parseFloat(irpfManual.replace(',', '.')) || 0) / 100;
+    const irpfSinAnual = irpfPct !== null ? salarioBrutoAnual * irpfPct : calcIRPF(salarioBrutoAnual);
+    const irpfConAnual = irpfPct !== null
+      ? Math.max(0, salarioBrutoAnual - flexEfAnual) * irpfPct
+      : calcIRPF(salarioBrutoAnual - flexEfAnual);
+
+    const irpfSinMes = irpfSinAnual / 12;
+    const irpfConMes = irpfConAnual / 12;
+    const ahorroMes = irpfSinMes - irpfConMes;
+    const ahorroAnual = ahorroMes * 12;
+
+    const baseConMes = salMes - flexEfMes;
+    const dineroCon = salMes - flexEfMes - irpfConMes;
+    const netoSinMes = salMes - irpfSinMes;
+    const netoConMes = salMes - irpfConMes;
+    const netoSinAnual = netoSinMes * 12;
+    const netoConAnual = netoConMes * 12;
+
+    // Salario displays
+    document.getElementById('salario-display').textContent = fmt(salarioBrutoAnual) + ' €';
+    document.getElementById('salario-mensual-display').textContent = fmt(salMes, 0) + ' €/mes';
+    document.getElementById('slider-sal-val').textContent = fmt(salarioBrutoAnual) + ' €';
+
+    // Ahorro hero
+    document.getElementById('ahorro-mes-num').textContent = fmt(ahorroMes, 0);
+    document.getElementById('flex-mes-hero').textContent = fmt(flexEfMes) + ' €/mes';
+
+    // Tabla nómina
+    document.getElementById('t-bruto-sin').textContent = fmt(salMes, 0) + ' €';
+    document.getElementById('t-bruto-con').textContent = fmt(salMes, 0) + ' €';
+
+    const rowFlex = document.getElementById('row-flex');
+    if (flexEfMes > 0) {
+      rowFlex.style.display = 'grid';
+      document.getElementById('t-flex-con').textContent = '−' + fmt(flexEfMes) + ' €';
+    } else {
+      rowFlex.style.display = 'none';
+    }
+
+    document.getElementById('t-base-sin').textContent = fmt(salMes, 0) + ' €';
+    document.getElementById('t-base-con').textContent = fmt(baseConMes) + ' €';
+    document.getElementById('t-irpf-sin').textContent = fmt(irpfSinMes, 2) + ' €';
+
+    const irpfConCell = document.getElementById('t-irpf-con');
+    irpfConCell.innerHTML = `<span class="val-pos">${fmt(irpfConMes, 2)} €</span>`;
+    if (ahorroMes > 0) {
+      irpfConCell.innerHTML += `<span class="diff-chip good">↓ ${fmt(ahorroMes, 2)} €</span>`;
+    }
+
+    document.getElementById('t-neto-sin').innerHTML = `<span class="val-total">${fmt(netoSinMes, 2)} €</span>`;
+
+    const netoDesglose = document.getElementById('neto-desglose');
+    const netoTotalCon = document.getElementById('neto-total-con');
+    const netoChip = document.getElementById('neto-ahorro-chip');
+    if (flexEfMes > 0) {
+      netoDesglose.style.display = 'block';
+      document.getElementById('neto-dinero').textContent = fmt(dineroCon, 2);
+      document.getElementById('neto-rf-span').textContent = ` + ${fmt(flexEfMes, 2)} € RF`;
+    } else {
+      netoDesglose.style.display = 'none';
+    }
+    netoTotalCon.textContent = fmt(dineroCon + flexEfMes, 2) + ' €';
+    if (ahorroMes > 0) {
+      netoChip.style.display = 'inline-block';
+      netoChip.textContent = '+' + fmt(ahorroMes, 2) + ' € ahorro RF';
+    } else {
+      netoChip.style.display = 'none';
+    }
+
+    // Nota beneficio
+    const benNote = document.getElementById('beneficio-note');
+    if (flexEfMes > 0) {
+      benNote.style.display = 'block';
+      document.getElementById('ben-base-sin').textContent = fmt(salMes, 0) + ' €';
+      document.getElementById('ben-base-con').textContent = fmt(baseConMes) + ' €';
+      document.getElementById('ben-ahorro').textContent = fmt(ahorroMes, 0) + ' €';
+    } else {
+      benNote.style.display = 'none';
+    }
+
+    // Límite
+    const pct = limAnual > 0 ? Math.min((flexEfAnual / limAnual) * 100, 100) : 0;
+    document.getElementById('limite-bar').style.width = pct + '%';
+    document.getElementById('limite-bar').className = 'limite-bar-fill' + (superaLimite ? ' danger' : '');
+    document.getElementById('limite-label').style.color = superaLimite ? 'var(--danger)' : 'var(--accent)';
+    document.getElementById('limite-label').textContent = `${fmt(flexEfMes)} €/mes · ${fmt(flexEfAnual)} €/año de ${fmt(limAnual)} € máx.`;
+    const warningEl = document.getElementById('warning-limite');
+    if (superaLimite) {
+      warningEl.style.display = 'flex';
+      document.getElementById('warning-text').textContent = `Superas el límite del 30% (${fmt(limMes)} €/mes). El exceso tributaría como rendimiento del trabajo.`;
+    } else {
+      warningEl.style.display = 'none';
+    }
+
+    // Resumen anual
+    document.getElementById('ahorro-anual-num').textContent = fmt(ahorroAnual) + ' €';
+    document.getElementById('ahorro-anual-sub').textContent = `= ${fmt(ahorroMes, 2)} €/mes × 12 meses`;
+    document.getElementById('irpf-sin-anual').textContent = fmt(irpfSinAnual) + ' €';
+    document.getElementById('irpf-con-anual').textContent = fmt(irpfConAnual) + ' €';
+    document.getElementById('irpf-diff-text').textContent = `↓ pagas ${fmt(ahorroAnual)} € menos a Hacienda`;
+    document.getElementById('neto-sin-anual').textContent = fmt(netoSinAnual) + ' €';
+    document.getElementById('neto-con-anual').textContent = fmt(netoConAnual) + ' €';
+    document.getElementById('neto-diff-text').textContent = `↑ ${fmt(ahorroAnual)} € más de poder adquisitivo`;
+
+    // Desglose conceptos
+    const hayDetalle = flexEfAnual > 0;
+    document.getElementById('detalle-label').style.display = hayDetalle ? 'block' : 'none';
+    document.getElementById('detalle').style.display = hayDetalle ? 'block' : 'none';
+
+    function setDetRow(id, mesId, anualId, val, label) {
+      document.getElementById(id).style.display = val > 0 ? 'flex' : 'none';
+      if (val > 0) {
+        document.getElementById(mesId).textContent = fmt(val, 2) + ' €';
+        document.getElementById(anualId).textContent = fmt(val * 12) + ' €';
+      }
+    }
+    setDetRow('det-comida', 'det-comida-mes', 'det-comida-anual', comidaEf);
+    setDetRow('det-transporte', 'det-trans-mes', 'det-trans-anual', transEf);
+    if (segAnual > 0) {
+      document.getElementById('det-seguro').style.display = 'flex';
+      document.getElementById('det-seg-label').textContent = `🏥 Seguro Médico (${beneficiarios} benef.)`;
+      document.getElementById('det-seg-mes').textContent = fmt(segEf, 2) + ' €';
+      document.getElementById('det-seg-anual').textContent = fmt(segAnual) + ' €';
+    } else {
+      document.getElementById('det-seguro').style.display = 'none';
+    }
+    setDetRow('det-guarderia', 'det-guar-mes', 'det-guar-anual', guarEf);
+    setDetRow('det-formacion', 'det-form-mes', 'det-form-anual', formEf);
+    document.getElementById('det-total-mes').textContent = fmt(flexEfMes) + ' €';
+    document.getElementById('det-total-anual').textContent = fmt(flexEfAnual) + ' €';
+
+    // Cards activas
+    document.getElementById('card-comida').classList.toggle('active', comida > 0);
+    document.getElementById('card-transporte').classList.toggle('active', transporte > 0);
+    document.getElementById('card-seguro').classList.toggle('active', beneficiarios > 0);
+    document.getElementById('card-guarderia').classList.toggle('active', guarderia > 0);
+    document.getElementById('card-formacion').classList.toggle('active', formacion > 0);
+
+    // Notas anuales en sliders
+    function setNote(noteId, valId, val, label) {
+      const note = document.getElementById(noteId);
+      const valEl = document.getElementById(valId);
+      valEl.textContent = fmt(val) + ' €';
+      if (val > 0) { note.style.display = 'block'; note.textContent = `→ ${fmt(val * 12)} €/año`; }
+      else { note.style.display = 'none'; }
+    }
+    setNote('note-comida', 'val-comida', comida);
+    setNote('note-transporte', 'val-transporte', transporte);
+    setNote('note-guarderia', 'val-guarderia', guarderia);
+    setNote('note-formacion', 'val-formacion', formacion);
+
+    // Seguro bene result
+    const beneRes = document.getElementById('bene-result');
+    if (beneficiarios > 0) {
+      beneRes.style.display = 'block';
+      beneRes.textContent = `→ ${fmt(segEf, 2)} €/mes · ${fmt(segAnual)} €/año`;
+    } else { beneRes.style.display = 'none'; }
+  }
+
+  // Eventos
+  document.getElementById('slider-salario').addEventListener('input', e => {
+    salarioBrutoAnual = Number(e.target.value);
+    recalc();
+  });
+
+  document.getElementById('slider-comida').addEventListener('input', e => { comida = Number(e.target.value); recalc(); });
+  document.getElementById('slider-transporte').addEventListener('input', e => { transporte = Number(e.target.value); recalc(); });
+  document.getElementById('slider-guarderia').addEventListener('input', e => { guarderia = Number(e.target.value); recalc(); });
+  document.getElementById('slider-formacion').addEventListener('input', e => { formacion = Number(e.target.value); recalc(); });
+
+  document.getElementById('irpf-input').addEventListener('input', e => {
+    irpfManual = e.target.value;
+    const badge = document.getElementById('irpf-badge');
+    const pctSym = document.getElementById('irpf-pct-sym');
+    const hint = document.getElementById('irpf-hint');
+    if (irpfManual === '') {
+      badge.style.display = 'inline';
+      pctSym.style.display = 'none';
+      hint.textContent = 'Cálculo automático por tramos o introduce tu % de nómina.';
+    } else {
+      badge.style.display = 'none';
+      pctSym.style.display = 'inline';
+      hint.textContent = `Usando ${irpfManual}% fijo.`;
+    }
+    recalc();
+  });
+
+  recalc();
+</script>
+</body>
+</html>
